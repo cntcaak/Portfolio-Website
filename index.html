@@ -1077,12 +1077,37 @@ function placeTags(sizes,x0,x1,y0,y1,cx,cy,pr,padScale){
   var TIER_SPEED=[[24,33],[17,25],[12,18]];   /* px/s: near tags faster, far tags slower */
   var TIER_PAR=[36,22,12];                    /* mouse-parallax depth per tier */
   var TIER_ROT=[3,4.5,6];                     /* max rotation sway (deg) per tier */
+  /* Six motion families, cycled through the list so every tier and
+     category mixes them and neighbouring tags never move alike:
+     orbit (elliptical orbit around the photo), eight (figure-eight /
+     Lissajous around an anchor), bob (vertical bob + sway), wave
+     (horizontal sine-wave travel), spiral (spiral in/out around an
+     anchor), wander (the original random-course drift). */
+  var FAMILIES=['orbit','eight','bob','wave','spiral','wander'];
   var tags=T.map(function(t,i){
+    var fam=FAMILIES[i%FAMILIES.length];
     var d=document.createElement('div');d.className='sf z'+t[1]+' k-'+t[2];
+    d.dataset.motion=fam;
     var s=document.createElement('span');s.className='sf-in';s.textContent=t[0];
     d.appendChild(s);cloud.appendChild(d);
     var r=r2(i*977+13),sp=TIER_SPEED[t[1]];
-    return {el:d,tier:t[1],x:0,y:0,w:0,h:0,vx:0,vy:0,ax:0,ay:0,placed:false,
+    var tierF=[1.15,1,.82][t[1]];   /* near tags move a little faster */
+    var ampX=0,ampY=0;
+    if(fam==='eight'){ampX=30+r()*16;ampY=15+r()*10;}
+    else if(fam==='bob'){ampX=7+r()*6;ampY=16+r()*10;}
+    else if(fam==='spiral'){ampX=30+r()*13;ampY=ampX*.75;}
+    else if(fam==='wave'){ampY=12+r()*8;}
+    return {el:d,tier:t[1],fam:fam,x:0,y:0,w:0,h:0,vx:0,vy:0,ax:0,ay:0,placed:false,
+      anchorX:0,anchorY:0,ampX:ampX,ampY:ampY,effAmpX:ampX,effAmpY:ampY,
+      ph:r()*6.283,ph2:r()*6.283,
+      dir:(Math.floor(i/FAMILIES.length)%2)?-1:1,  /* orbit/wave direction alternates */
+      wOrbit:(.10+r()*.05)*tierF,orbitF:.78+r()*.2,rx:0,ry:0,
+      wEight:(.32+r()*.14)*tierF,
+      wBob:(.5+r()*.25)*tierF,
+      wSpiral:(.36+r()*.18)*tierF,wSpiral2:.11+r()*.07,spiralMid:.6+r()*.16,
+      waveF:r(),waveCx:0,waveAmpX:0,waveW:.1,
+      waveSpeed:[24,20,16][t[1]]*(.85+r()*.3),
+      springK:(fam==='orbit')?1.6:(fam==='wave')?1.8:2.4,
       baseSpeed:sp[0]+r()*(sp[1]-sp[0]),heading:r()*Math.PI*2,
       p1:r()*6.283,p2:r()*6.283,p3:r()*6.283,p4:r()*6.283,p5:r()*6.283,p6:r()*6.283,
       wf1:.22+r()*.22,wf2:.09+r()*.12,
@@ -1102,6 +1127,56 @@ function placeTags(sizes,x0,x1,y0,y1,cx,cy,pr,padScale){
     tag.el.style.opacity=(tag.baseOpacity*(0.88+0.12*Math.sin(t*tag.opFreq+tag.p6))).toFixed(3);
   }
 
+  function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+  /* offset from the anchor for the anchor-based families */
+  function anchorOffset(tag){
+    if(tag.fam==='eight')
+      return [tag.effAmpX*Math.sin(tag.ph),tag.effAmpY*Math.sin(2*tag.ph)];
+    if(tag.fam==='bob')
+      return [tag.effAmpX*Math.sin(tag.ph2),tag.effAmpY*Math.sin(tag.ph)];
+    if(tag.fam==='spiral'){
+      var r=tag.effAmpX*(tag.spiralMid+(1-tag.spiralMid)*Math.sin(tag.ph2));
+      return [r*Math.cos(tag.ph),r*.75*Math.sin(tag.ph)];
+    }
+    return [0,0];
+  }
+
+  /* where a parametric tag is heading right now (top-left); wanderers
+     steer themselves and have no target. Targets always sit inside the
+     background region, so springs can never pull a tag over the text. */
+  function targetFor(tag){
+    if(tag.fam==='orbit')
+      return [bounds.cx+tag.rx*Math.cos(tag.ph)-tag.w/2,
+              bounds.cy+tag.ry*Math.sin(tag.ph)-tag.h/2];
+    if(tag.fam==='wave')
+      return [tag.waveCx+tag.waveAmpX*Math.sin(tag.ph),
+              tag.anchorY+tag.effAmpY*Math.sin(3*tag.ph+tag.ph2)];
+    var o=anchorOffset(tag);
+    return [tag.anchorX+o[0],tag.anchorY+o[1]];
+  }
+
+  /* phases advance incrementally, so a resize that retunes a speed or
+     radius eases the path instead of jumping it */
+  function advancePhase(tag,dt){
+    if(tag.fam==='orbit')tag.ph+=tag.dir*tag.wOrbit*dt;
+    else if(tag.fam==='eight')tag.ph+=tag.wEight*dt;
+    else if(tag.fam==='bob'){tag.ph+=tag.wBob*dt;tag.ph2+=tag.wBob*.63*dt;}
+    else if(tag.fam==='wave')tag.ph+=tag.waveW*dt;
+    else if(tag.fam==='spiral'){tag.ph+=tag.wSpiral*dt;tag.ph2+=tag.wSpiral2*dt;}
+  }
+
+  /* keep the anchor far enough inside the region that the tag's whole
+     path stays in the background, clear of the headline */
+  function nudgeAnchor(tag){
+    var ax=(tag.fam==='wave'||tag.fam==='orbit'||tag.fam==='wander')?0:tag.effAmpX;
+    var ay=(tag.fam==='orbit'||tag.fam==='wander')?0:tag.effAmpY;
+    var loX=bounds.x0+ax,hiX=bounds.x1-tag.w-ax;
+    var loY=bounds.y0+ay,hiY=bounds.y1-tag.h-ay;
+    tag.anchorX=(loX<=hiX)?clamp(tag.anchorX,loX,hiX):(bounds.x0+bounds.x1-tag.w)/2;
+    tag.anchorY=(loY<=hiY)?clamp(tag.anchorY,loY,hiY):(bounds.y0+bounds.y1-tag.h)/2;
+  }
+
   function layout(first){
     var pc=document.querySelector('.pc'),hl=document.querySelector('.h-left');
     if(!pc||!hl)return;
@@ -1112,27 +1187,62 @@ function placeTags(sizes,x0,x1,y0,y1,cx,cy,pr,padScale){
     mobile=window.innerWidth<=820;
     if(mobile){x0=4;x1=W-4;y0=72;y1=l.top-hr.top-28;}
     else{x0=Math.max(8,l.right-hr.left-18);x1=W-8;y0=84;y1=H-50;}
-    bounds={x0:x0,x1:x1,y0:y0,y1:y1};
+    var old=bounds;
+    bounds={x0:x0,x1:x1,y0:y0,y1:y1,cx:cx,cy:cy,pr:pr,W:W,H:H};
     tags.forEach(function(tag){
       tag.w=tag.el.offsetWidth;tag.h=tag.el.offsetHeight;
       tag.baseOpacity=(mobile?[.95,.62,.42]:[.95,.72,.5])[tag.tier];
+      var ampScale=mobile?.72:1;
+      tag.effAmpX=tag.ampX*ampScale;tag.effAmpY=tag.ampY*ampScale;
+      /* orbit ellipse fitted inside the region around the photo centre */
+      var rxMax=Math.min(cx-(x0+tag.w/2),(x1-tag.w/2)-cx);
+      var ryMax=Math.min(cy-(y0+tag.h/2),(y1-tag.h/2)-cy);
+      tag.rx=Math.max(12,rxMax*tag.orbitF);
+      tag.ry=Math.max(12,ryMax*tag.orbitF);
+      /* wave travel fitted inside the region; speed retunes the phase
+         rate so crossings stay calm at any width */
+      var span=Math.max(0,(x1-x0-tag.w)/2);
+      tag.waveAmpX=span*(.58+.27*tag.waveF);
+      tag.waveCx=(x0+x1)/2-tag.w/2;
+      tag.waveW=clamp(tag.waveSpeed/Math.max(40,tag.waveAmpX),.055,.24);
     });
     if(first||!tags[0].placed){
       var sizes=tags.map(function(tag){return {w:tag.w,h:tag.h};});
       var res=placeTags(sizes,x0,x1,y0,y1,cx,cy,pr,mobile?0.55:1);
       tags.forEach(function(tag,i){
-        tag.x=res.pos[i].x;tag.y=res.pos[i].y;
-        tag.vx=Math.cos(tag.heading)*tag.baseSpeed;
-        tag.vy=Math.sin(tag.heading)*tag.baseSpeed;
+        tag.anchorX=res.pos[i].x;tag.anchorY=res.pos[i].y;
+        nudgeAnchor(tag);
+        if(tag.fam==='eight'||tag.fam==='bob'||tag.fam==='spiral'){
+          var o=anchorOffset(tag);
+          tag.x=tag.anchorX+o[0];tag.y=tag.anchorY+o[1];
+        }else if(tag.fam==='wave'){
+          tag.x=res.pos[i].x;
+          var u=(tag.waveAmpX>1)?clamp((tag.x-tag.waveCx)/tag.waveAmpX,-1,1):0;
+          tag.ph=(tag.dir>0)?Math.asin(u):Math.PI-Math.asin(u);
+          tag.y=tag.anchorY+tag.effAmpY*Math.sin(3*tag.ph+tag.ph2);
+        }else if(tag.fam==='orbit'){
+          tag.x=res.pos[i].x;tag.y=res.pos[i].y;
+          tag.ph=Math.atan2(((tag.y+tag.h/2)-cy)/Math.max(1,tag.ry),
+                            ((tag.x+tag.w/2)-cx)/Math.max(1,tag.rx));
+        }else{
+          tag.x=res.pos[i].x;tag.y=res.pos[i].y;
+          tag.vx=Math.cos(tag.heading)*tag.baseSpeed;
+          tag.vy=Math.sin(tag.heading)*tag.baseSpeed;
+        }
         tag.placed=true;render(tag,clock);
       });
     }else{
-      /* resize: keep current positions, only clamp into the new bounds */
-      tags.forEach(function(tag){
-        tag.x=Math.max(x0,Math.min(tag.x,x1-tag.w));
-        tag.y=Math.max(y0,Math.min(tag.y,y1-tag.h));
-        render(tag,clock);
-      });
+      /* resize: anchors remap proportionally into the new region and
+         positions are left untouched, so every tag eases onto its new
+         path instead of jumping */
+      if(old){
+        var ow=Math.max(1,old.x1-old.x0),oh=Math.max(1,old.y1-old.y0);
+        tags.forEach(function(tag){
+          tag.anchorX=x0+(tag.anchorX-old.x0)/ow*(x1-x0);
+          tag.anchorY=y0+(tag.anchorY-old.y0)/oh*(y1-y0);
+        });
+      }
+      tags.forEach(function(tag){nudgeAnchor(tag);render(tag,clock);});
     }
   }
 
@@ -1142,6 +1252,22 @@ function placeTags(sizes,x0,x1,y0,y1,cx,cy,pr,padScale){
     mouseX+=(mouseTX-mouseX)*mk;mouseY+=(mouseTY-mouseY)*mk;
     var margin=mobile?26:42;
     tags.forEach(function(tag){
+      advancePhase(tag,dt);
+      if(tag.fam!=='wander'){
+        /* parametric families (orbit / eight / bob / wave / spiral):
+           a soft spring chases the family's moving target point, so
+           the path is smooth and seamless with no resets, and a
+           resize just bends the path as the target moves */
+        var tg=targetFor(tag),k=tag.springK,c=2*.92*Math.sqrt(k);
+        tag.ax=k*(tg[0]-tag.x)-c*tag.vx;
+        tag.ay=k*(tg[1]-tag.y)-c*tag.vy;
+        /* gentle pull back if a resize left the tag outside the region */
+        if(tag.x<bounds.x0)tag.ax+=(bounds.x0-tag.x)*6;
+        if(tag.x>bounds.x1-tag.w)tag.ax-=(tag.x-(bounds.x1-tag.w))*6;
+        if(tag.y<bounds.y0)tag.ay+=(bounds.y0-tag.y)*6;
+        if(tag.y>bounds.y1-tag.h)tag.ay-=(tag.y-(bounds.y1-tag.h))*6;
+        return;
+      }
       var sp=Math.hypot(tag.vx,tag.vy)||tag.baseSpeed;
       /* smooth random steering: sideways push from two slow sine waves,
          unique per tag, so paths curve organically and never visibly loop */
@@ -1175,19 +1301,23 @@ function placeTags(sizes,x0,x1,y0,y1,cx,cy,pr,padScale){
     }
     tags.forEach(function(tag){
       tag.vx+=tag.ax*dt;tag.vy+=tag.ay*dt;
-      /* ease speed toward a slowly breathing target speed */
-      var target=tag.baseSpeed*(1+0.22*Math.sin(t*0.17+tag.p3))*(mobile?0.85:1);
-      var sp=Math.hypot(tag.vx,tag.vy);
-      if(sp>0.01){var k=1+(target/sp-1)*Math.min(1,dt*2.5);tag.vx*=k;tag.vy*=k;}
-      else{tag.vx=Math.cos(tag.heading)*target;tag.vy=Math.sin(tag.heading)*target;}
-      var cap=tag.baseSpeed*1.4,sp2=Math.hypot(tag.vx,tag.vy);
-      if(sp2>cap){tag.vx*=cap/sp2;tag.vy*=cap/sp2;}
+      if(tag.fam==='wander'){
+        /* ease speed toward a slowly breathing target speed */
+        var target=tag.baseSpeed*(1+0.22*Math.sin(t*0.17+tag.p3))*(mobile?0.85:1);
+        var sp=Math.hypot(tag.vx,tag.vy);
+        if(sp>0.01){var k=1+(target/sp-1)*Math.min(1,dt*2.5);tag.vx*=k;tag.vy*=k;}
+        else{tag.vx=Math.cos(tag.heading)*target;tag.vy=Math.sin(tag.heading)*target;}
+        var cap=tag.baseSpeed*1.4,sp2=Math.hypot(tag.vx,tag.vy);
+        if(sp2>cap){tag.vx*=cap/sp2;tag.vy*=cap/sp2;}
+      }else{
+        /* parametric tags keep their own pace; cap only guards against
+           a slingshot after a big resize */
+        var sp3=Math.hypot(tag.vx,tag.vy);
+        if(sp3>60){tag.vx*=60/sp3;tag.vy*=60/sp3;}
+      }
       tag.x+=tag.vx*dt;tag.y+=tag.vy*dt;
-      /* safety clamp: soft steering should turn tags before they reach here */
-      if(tag.x<bounds.x0){tag.x=bounds.x0;tag.vx=Math.abs(tag.vx)*0.7;}
-      if(tag.x>bounds.x1-tag.w){tag.x=bounds.x1-tag.w;tag.vx=-Math.abs(tag.vx)*0.7;}
-      if(tag.y<bounds.y0){tag.y=bounds.y0;tag.vy=Math.abs(tag.vy)*0.7;}
-      if(tag.y>bounds.y1-tag.h){tag.y=bounds.y1-tag.h;tag.vy=-Math.abs(tag.vy)*0.7;}
+      /* no hard clamp: soft steering and in-region targets turn tags
+         before they reach an edge, so nothing ever snaps or clips */
       render(tag,t);
     });
   }
