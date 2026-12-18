@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Lora:ital,wght@1,400;1,500&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Lora:ital,wght@1,400;1,500&family=IBM+Plex+Mono:wght@300;400;500&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -52,11 +52,30 @@ nav.scrolled{padding:.85rem clamp(1.25rem,4vw,4rem);background:rgba(0,0,0,.82);b
 .h-left{flex:1;max-width:640px;position:relative;z-index:3}
 .h-eyebrow{font-family:var(--mono);font-size:.66rem;letter-spacing:.34em;text-transform:uppercase;color:var(--text2);display:flex;align-items:center;gap:.9rem;margin-bottom:1.6rem}
 .h-eyebrow::before{content:'';width:30px;height:1px;background:var(--signal);flex-shrink:0}
-.h-name{font-size:clamp(3.1rem,6.4vw,5.7rem);font-weight:800;line-height:.98;letter-spacing:-.025em;text-transform:uppercase}
-.h-name .ln{display:block;overflow:hidden}
-.h-name .ln>span{display:block;transform:translateY(110%);animation:riseIn 1.1s var(--ease) forwards}
-.h-name .ln:nth-child(2)>span{animation-delay:.14s;color:transparent;-webkit-text-stroke:1.5px rgba(245,245,247,.85)}
-.h-name .ln:nth-child(3)>span{animation-delay:.28s}
+/* name: sharp inscriptional serif (Cinzel, Century/Trajan-like wedge serifs) */
+.name-frame{position:relative;width:max-content;max-width:100%}
+.name-rule{position:relative;height:1px;background:linear-gradient(90deg,rgba(245,245,247,.75),rgba(245,245,247,.28) 70%,transparent);transform:scaleX(0);transform-origin:left;animation:ruleDraw 1.3s var(--ease) .15s forwards}
+.name-rule::before,.name-rule::after{content:'';position:absolute;top:-4px;width:1px;height:9px;background:rgba(245,245,247,.75)}
+.name-rule::before{left:0}
+.name-rule::after{right:0;background:rgba(245,245,247,.35)}
+.name-rule i{position:absolute;left:0;top:-2.5px;width:5px;height:5px;background:var(--signal);transform:rotate(45deg)}
+.name-rule-b{margin-top:1.05rem;animation-delay:.55s;background:linear-gradient(90deg,rgba(245,245,247,.28),rgba(245,245,247,.6) 45%,transparent)}
+.name-rule-b i{left:auto;right:0}
+@keyframes ruleDraw{to{transform:scaleX(1)}}
+.h-name{font-family:'Cinzel','Times New Roman',serif;text-transform:uppercase;margin-top:1.15rem}
+.h-name .ln{display:block;overflow:hidden;padding:.06em .14em .04em 0}
+.h-name .ln>span{display:block;white-space:nowrap;transform:translateY(112%);animation:riseIn 1.15s var(--ease) forwards}
+.h-name .ln-1{font-size:clamp(4.2rem,8.4vw,7.3rem);font-weight:900;line-height:1.02;letter-spacing:.09em}
+.h-name .ln-1>span{color:#f5f5f7}
+@supports((-webkit-background-clip:text) or (background-clip:text)){
+  .h-name .ln-1>span{color:transparent;background-image:linear-gradient(100deg,#878c96 0%,#e9ebef 26%,#ffffff 42%,#b9bec8 58%,#f4f5f7 74%,#7e838d 100%);background-size:230% 100%;background-position:115% 0;-webkit-background-clip:text;background-clip:text;animation:riseIn 1.15s var(--ease) forwards,sheen 8.5s ease-in-out 1.6s infinite alternate}
+}
+@keyframes sheen{from{background-position:115% 0}to{background-position:-15% 0}}
+.h-name .ln-2{font-size:clamp(1.85rem,3.55vw,3.05rem);font-weight:700;line-height:1.18;letter-spacing:.34em;margin-top:.32rem}
+.h-name .ln-2>span{animation-delay:.16s;color:#d7d9df}
+@supports(-webkit-text-stroke:1px black){
+  .h-name .ln-2>span{color:transparent;-webkit-text-stroke:1.3px rgba(238,239,243,.92)}
+}
 .h-name .dot{color:var(--signal);-webkit-text-stroke:0}
 @keyframes riseIn{to{transform:translateY(0)}}
 .h-headline{font-family:var(--serif);font-style:italic;font-size:clamp(1.35rem,2.6vw,1.9rem);font-weight:400;color:#e8e8ec;margin:1.5rem 0 1.1rem;line-height:1.35}
@@ -136,6 +155,27 @@ nav.scrolled{padding:.85rem clamp(1.25rem,4vw,4rem);background:rgba(0,0,0,.82);b
 .k-e{--tc:#fff;--bc:rgba(255,255,255,.36)}
 .k-t{--tc:#c9c9d1;--bc:rgba(255,255,255,.22)}
 .k-c{--tc:#9a9aa3;--bc:rgba(255,255,255,.16)}
+
+/* floating hardware: minimal SVG line-art nuts/bolts/screws/washers */
+.hw-layer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;--px:0;--py:0;--sy:0}
+.hw{position:absolute;opacity:var(--o,.4);transform:translate3d(calc(var(--px)*var(--depth,10)*1px),calc((var(--py)*var(--depth,10) + var(--sy)*var(--depth,10)*.55)*1px),0);will-change:transform}
+.hw-in{display:block;animation:hwDrift var(--dur,16s) ease-in-out var(--delay,0s) infinite alternate;will-change:transform}
+.hw svg{display:block;width:100%;height:auto;overflow:visible}
+.hw .spin{animation:hwSpin var(--spin,70s) linear infinite;transform-origin:50% 50%}
+.hw .rock{animation:hwRock var(--spin,18s) ease-in-out infinite alternate;transform-origin:50% 50%}
+.hw-far{filter:blur(.7px)}
+.hw-layer.paused .hw-in,.hw-layer.paused .hw svg{animation-play-state:paused}
+@keyframes hwDrift{from{transform:translate(0,0) rotate(var(--r0,0deg))}to{transform:translate(var(--dx,14px),var(--dy,-18px)) rotate(var(--r1,10deg))}}
+@keyframes hwSpin{to{transform:rotate(360deg)}}
+@keyframes hwRock{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.hw1{width:96px;right:2.6%;top:9%;--o:.5;--depth:16;--dur:17s;--dx:-16px;--dy:20px;--r0:8deg;--r1:26deg;--spin:84s}
+.hw2{width:66px;left:1.4%;top:15%;--o:.42;--depth:12;--dur:14s;--delay:-5s;--dx:18px;--dy:14px;--r0:24deg;--r1:8deg;--spin:15s}
+.hw3{width:52px;left:45.5%;top:8.5%;--o:.26;--depth:6;--dur:19s;--delay:-9s;--dx:-12px;--dy:16px;--r0:0deg;--r1:-14deg;--spin:96s}
+.hw4{width:82px;right:35%;bottom:9%;--o:.34;--depth:10;--dur:16s;--delay:-3s;--dx:14px;--dy:-18px;--r0:-32deg;--r1:-14deg;--spin:19s}
+.hw5{width:44px;left:5.5%;bottom:13%;--o:.3;--depth:7;--dur:13s;--delay:-7s;--dx:12px;--dy:-14px;--r0:0deg;--r1:20deg;--spin:64s}
+.hw6{width:74px;right:5%;bottom:17%;--o:.24;--depth:5;--dur:21s;--delay:-12s;--dx:-18px;--dy:-12px;--r0:12deg;--r1:-6deg;--spin:110s}
+.hw7{width:50px;left:37%;bottom:6.5%;--o:.38;--depth:13;--dur:15s;--delay:-2s;--dx:-14px;--dy:-16px;--r0:118deg;--r1:134deg;--spin:17s}
+.hw8{width:58px;right:43.5%;top:24%;--o:.22;--depth:5;--dur:20s;--delay:-14s;--dx:12px;--dy:18px;--r0:0deg;--r1:16deg;--spin:92s}
 
 /* marquee */
 .marquee{position:relative;z-index:1;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(0,0,0,.72);padding:1.05rem 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
@@ -403,11 +443,18 @@ footer{position:relative;z-index:1;padding:2rem clamp(1.25rem,4vw,4rem) calc(2re
   .tli{padding:0 0 0 .5rem}
   .tdot{top:.3rem;left:-1.7rem}
   section.blk{padding-top:5rem;padding-bottom:5rem}
+  .hw3,.hw4,.hw6,.hw8{display:none}
+  .hw1{width:64px;right:-14px;top:7.5%;--o:.42}
+  .hw2{width:52px;left:-16px;top:21%;--o:.36}
+  .hw5{width:40px;left:4%;bottom:6%;--o:.3}
+  .hw7{width:46px;left:auto;right:5%;bottom:4.5%;--o:.34}
   .z0{--fs:.56rem}.z1{--fs:.5rem}.z2{--fs:.45rem}
   .sf-in{padding:.18rem .48rem;letter-spacing:.05em}
 }
 @media(max-width:560px){
-  .h-name{font-size:clamp(2.75rem,14.5vw,3.6rem)}
+  .h-name .ln-1{font-size:20.5vw;letter-spacing:.07em}
+  .h-name .ln-2{font-size:8.6vw;letter-spacing:.3em;-webkit-text-stroke-width:1px}
+  .name-rule-b{margin-top:.8rem}
   .h-stats{grid-template-columns:1fr 1fr}
   .st:nth-child(2){border-right:none}
   .st:nth-child(1),.st:nth-child(2){border-bottom:1px solid var(--line)}
@@ -432,7 +479,9 @@ footer{position:relative;z-index:1;padding:2rem clamp(1.25rem,4vw,4rem) calc(2re
   .rev,.fade-item,.h-right{opacity:1 !important;transform:none !important}
   .h-name .ln>span{transform:none !important}
   .log-fill{transform:scaleY(1) !important}
-  .mq-track,.ring-a,.ring-b,.chip,.piston-move,.rod-swing,.crank-spin,.thermal,.mesh-drift{animation:none !important}
+  .mq-track,.ring-a,.ring-b,.chip,.piston-move,.rod-swing,.crank-spin,.thermal,.mesh-drift,.hw-in,.hw svg,.h-name .ln-1>span{animation:none !important}
+  .name-rule{transform:none !important}
+  .hw{transform:none !important}
   .traj .traveller{display:none}
   .durbar .fill{width:var(--w) !important}
   .chart .bar-fill{width:var(--w) !important}
@@ -474,6 +523,22 @@ section.blk{overflow-x:clip}
 <section id="hero">
   <div class="h-glow" aria-hidden="true"></div>
   <div class="h-grid" aria-hidden="true"></div>
+  <div class="hw-layer" id="hwLayer" aria-hidden="true">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <g id="hw-nut"><polygon points="50,5 89,27.5 89,72.5 50,95 11,72.5 11,27.5"/><circle cx="50" cy="50" r="24" stroke-dasharray="3 5"/><circle cx="50" cy="50" r="16"/><path d="M50 5v21M89 27.5L68 41M89 72.5L68 59M50 95V74M11 72.5L32 59M11 27.5L32 41" opacity=".45"/></g>
+      <g id="hw-washer"><circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="20"/><path d="M50 7v10M50 83v10M7 50h10M83 50h10M20 20l7 7M73 73l7 7M80 20l-7 7M27 73l-7 7" opacity=".5"/></g>
+      <g id="hw-bolt"><polygon points="10,31 28,19 46,31 46,69 28,81 10,69"/><circle cx="28" cy="50" r="9" opacity=".6"/><path d="M46 40h46M46 60h46M92 40v20M56 40l7 20M68 40l7 20M80 40l7 20"/></g>
+      <g id="hw-screw"><circle cx="50" cy="17" r="15"/><path d="M39 17h22M50 6v22"/><path d="M41 29h18M43 29l4 63M57 29l-4 63M44 42l12-5M44.6 54l10.8-5M45.2 66l9.6-5M45.8 78l8.4-5"/></g>
+    </defs></svg>
+    <span class="hw hw1"><span class="hw-in"><svg class="spin" viewBox="0 0 100 100" fill="rgba(255,255,255,.04)" stroke="rgba(218,222,232,.92)" stroke-width="2"><use href="#hw-nut"/><circle cx="50" cy="50" r="3.6" fill="#e82127" stroke="none"/></svg></span></span>
+    <span class="hw hw2"><span class="hw-in"><svg class="rock" viewBox="0 0 100 100" fill="rgba(255,255,255,.03)" stroke="rgba(205,210,220,.88)" stroke-width="2.2"><use href="#hw-screw"/></svg></span></span>
+    <span class="hw hw3 hw-far"><span class="hw-in"><svg class="spin" viewBox="0 0 100 100" fill="none" stroke="rgba(190,196,208,.8)" stroke-width="2.4"><use href="#hw-washer"/></svg></span></span>
+    <span class="hw hw4"><span class="hw-in"><svg class="rock" viewBox="0 0 100 100" fill="rgba(255,255,255,.03)" stroke="rgba(205,210,220,.88)" stroke-width="2.2"><use href="#hw-bolt"/></svg></span></span>
+    <span class="hw hw5"><span class="hw-in"><svg class="spin" viewBox="0 0 100 100" fill="rgba(255,255,255,.03)" stroke="rgba(205,210,220,.88)" stroke-width="2.6"><use href="#hw-nut"/></svg></span></span>
+    <span class="hw hw6 hw-far"><span class="hw-in"><svg class="spin" viewBox="0 0 100 100" fill="none" stroke="rgba(185,191,203,.78)" stroke-width="2.2"><use href="#hw-washer"/></svg></span></span>
+    <span class="hw hw7"><span class="hw-in"><svg class="rock" viewBox="0 0 100 100" fill="rgba(255,255,255,.03)" stroke="rgba(212,217,227,.9)" stroke-width="2.4"><use href="#hw-screw"/></svg></span></span>
+    <span class="hw hw8 hw-far"><span class="hw-in"><svg class="spin" viewBox="0 0 100 100" fill="none" stroke="rgba(185,191,203,.78)" stroke-width="2.4"><use href="#hw-nut"/></svg></span></span>
+  </div>
   <div class="skill-cloud" id="skillCloud" aria-hidden="true"></div>
   <div class="telemetry" aria-hidden="true"><span class="sdot"></span>Status <b>Open to Work</b><br>LOC <b>41.97&deg;N 87.98&deg;W</b> &middot; Wood Dale, IL</div>
   <div class="titleblock" aria-hidden="true"><span>DWG NO. <b>AAK-01</b> &middot; REV B</span><span>SCALE 1:1 &middot; TOL &plusmn;0.10</span></div>
@@ -482,11 +547,14 @@ section.blk{overflow-x:clip}
   <div class="h-inner">
     <div class="h-left">
       <div class="h-eyebrow fade-item fi-1">Mechanical Engineer // Quality Engineering</div>
-      <h1 class="h-name" aria-label="Akber Ali Khan">
-        <span class="ln"><span>Akber</span></span>
-        <span class="ln"><span>Ali</span></span>
-        <span class="ln"><span>Khan<span class="dot">.</span></span></span>
-      </h1>
+      <div class="name-frame">
+        <div class="name-rule" aria-hidden="true"><i></i></div>
+        <h1 class="h-name" aria-label="Akber Ali Khan">
+          <span class="ln ln-1"><span>Akber</span></span>
+          <span class="ln ln-2"><span>Ali Khan<span class="dot">.</span></span></span>
+        </h1>
+        <div class="name-rule name-rule-b" aria-hidden="true"><i></i></div>
+      </div>
       <p class="h-headline fade-item fi-2">Precision in design. <em>Integrity in quality.</em></p>
       <p class="h-sub fade-item fi-3">cGMP manufacturing quality, GD&amp;T, dimensional inspection, nonconformance reporting, and statistical quality control &mdash; backed by SolidWorks, AutoCAD, and ANSYS engineering fundamentals.</p>
       <div class="fade-item fi-3"><span class="h-tag"><span class="sdot" aria-hidden="true"></span>U.S. Permanent Resident &middot; No Sponsorship Needed &middot; Wood Dale, IL</span></div>
@@ -2134,6 +2202,39 @@ function placeTags(sizes,x0,x1,y0,y1,cx,cy,pr,padScale){
       updateRunning();
     });
   }
+})();
+
+/* ---------- floating hardware: parallax + pause offscreen/hidden ---------- */
+(function(){
+  var layer=document.getElementById('hwLayer'),hero=document.getElementById('hero');
+  if(!layer||!hero)return;
+  var visible=true,tx=0,ty=0,cx=0,cy=0,raf=0,running=false,lastSy=null;
+  function paused(){layer.classList.toggle('paused',!visible||document.hidden||REDUCED);}
+  function frame(){
+    cx+=(tx-cx)*.05;cy+=(ty-cy)*.05;
+    var sy=Math.max(-1,Math.min(1,(window.scrollY||0)/Math.max(1,hero.offsetHeight)));
+    layer.style.setProperty('--px',cx.toFixed(3));
+    layer.style.setProperty('--py',cy.toFixed(3));
+    layer.style.setProperty('--sy',(-sy*26).toFixed(2));
+    var syMoved=lastSy===null||Math.abs(sy-lastSy)>.0005;lastSy=sy;
+    if(Math.abs(tx-cx)>.001||Math.abs(ty-cy)>.001||syMoved){raf=requestAnimationFrame(frame);}
+    else{running=false;}
+  }
+  function kick(){if(!running&&!REDUCED){running=true;raf=requestAnimationFrame(frame);}}
+  if(FINE_POINTER&&!REDUCED){
+    hero.addEventListener('mousemove',function(e){
+      tx=(e.clientX/window.innerWidth-.5)*-2;
+      ty=(e.clientY/window.innerHeight-.5)*-2;
+      kick();
+    },{passive:true});
+    hero.addEventListener('mouseleave',function(){tx=0;ty=0;kick();});
+  }
+  if(!REDUCED)window.addEventListener('scroll',kick,{passive:true});
+  document.addEventListener('visibilitychange',paused);
+  if(window.IntersectionObserver){
+    new IntersectionObserver(function(es){visible=es[0].isIntersecting;paused();if(visible)kick();},{threshold:0}).observe(hero);
+  }
+  paused();kick();
 })();
 </script>
 </body>
